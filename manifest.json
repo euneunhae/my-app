@@ -1,0 +1,25 @@
+{
+  "name": "K팝 퀴즈",
+  "short_name": "K팝 퀴즈",
+  "description": "K팝 상식을 테스트하는 15문제 퀴즈 앱",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eeece9",
+  "theme_color": "#c4807a",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

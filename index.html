@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>K팝 퀴즈</title>
+
+<!-- PWA -->
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#c4807a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="K팝 퀴즈">
+<link rel="apple-touch-icon" href="./icon-192.png">
+
+<!-- 폰트 -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg:        #eeece9;
+    --card-bg:   #f9f7f5;
+    --border:    #e2dbd5;
+    --pink:      #c4807a;
+    --pink-lt:   #f6ecea;
+    --pink-md:   #e5cbc8;
+    --pink-text: #9e5e58;
+    --gray-text: #6e6560;
+    --dark-text: #2e2926;
+    --green:     #6a9e7f;
+    --green-lt:  #eaf3ed;
+    --red:       #c07878;
+    --red-lt:    #faeaea;
+    --hint-bg:   #fdf5ee;
+    --hint-bdr:  #d4a48a;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 2.25rem 1rem 3rem;
+  }
+
+  .card {
+    background: var(--card-bg);
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    padding: 2.25rem 2rem;
+    max-width: 640px;
+    width: 100%;
+    margin: auto;
+  }
+
+  /* 헤더 */
+  .header {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 1.75rem;
+    padding-bottom: 1.25rem;
+    border-bottom: 1px solid var(--pink-md);
+  }
+  .header-icon {
+    width: 42px; height: 42px;
+    background: var(--pink-lt);
+    border: 1px solid var(--pink-md);
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .header-title { font-size: 19px; font-weight: 700; color: var(--dark-text); letter-spacing: -0.4px; }
+  .header-sub   { font-size: 12px; color: var(--pink-text); margin-top: 2px; font-weight: 500; }
+
+  /* 오프라인 배너 */
+  #offline-banner {
+    display: none;
+    background: #fff3e0;
+    border: 1px solid #ffcc80;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 12px;
+    color: #7a4f00;
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+  #offline-banner.show { display: block; }
+
+  /* 진행 바 */
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-meta {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--gray-text); margin-bottom: 7px; font-weight: 500;
+  }
+  .progress-meta strong { color: var(--pink-text); }
+  .progress-bar-bg { background: var(--pink-md); border-radius: 99px; height: 7px; overflow: hidden; }
+  .progress-bar-fill {
+    height: 7px; border-radius: 99px; background: var(--pink);
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* 문제 */
+  .q-text {
+    font-size: 15.5px; font-weight: 700; color: var(--dark-text);
+    line-height: 1.7; margin-bottom: 1.2rem; min-height: 52px;
+  }
+
+  /* 선택지 */
+  .options { display: flex; flex-direction: column; gap: 9px; margin-bottom: 1rem; }
+  .opt-btn {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 12px 15px;
+    font-size: 14px; font-weight: 400; color: var(--dark-text);
+    cursor: pointer; text-align: left; font-family: inherit;
+    display: flex; align-items: center; gap: 11px;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    line-height: 1.5;
+  }
+  .opt-btn:hover:not(:disabled) {
+    background: var(--pink-lt); border-color: var(--pink); transform: translateX(3px);
+  }
+  .opt-num {
+    width: 27px; height: 27px; border-radius: 50%;
+    border: 1px solid var(--pink-md);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: var(--pink-text);
+    flex-shrink: 0; transition: all 0.2s;
+  }
+  .opt-btn.correct { background: var(--green-lt); border-color: var(--green); color: #2e5c3a; }
+  .opt-btn.correct .opt-num { background: var(--green); border-color: var(--green); color: #fff; }
+  .opt-btn.wrong   { background: var(--red-lt);   border-color: var(--red);   color: #7a2e2e; }
+  .opt-btn.wrong .opt-num { background: var(--red); border-color: var(--red); color: #fff; }
+  .opt-btn.dimmed  { opacity: 0.32; }
+  .opt-btn:disabled { cursor: default; transform: none; }
+
+  /* 힌트 박스 */
+  .hint-box {
+    background: var(--hint-bg);
+    border-left: 3px solid var(--hint-bdr);
+    border-radius: 0 9px 9px 0;
+    padding: 10px 14px;
+    font-size: 13px; color: #7a5a42; line-height: 1.72;
+    margin-bottom: 0.9rem;
+    opacity: 0; transform: translateY(5px);
+    transition: opacity 0.3s, transform 0.3s;
+  }
+  .hint-box.visible { opacity: 1; transform: translateY(0); }
+  .hint-label { font-size: 11px; font-weight: 700; color: var(--hint-bdr); letter-spacing: 0.05em; margin-bottom: 4px; }
+
+  /* 해설 박스 */
+  .explain-box {
+    background: var(--pink-lt);
+    border-left: 3px solid var(--pink);
+    border-radius: 0 9px 9px 0;
+    padding: 11px 14px;
+    font-size: 13px; color: var(--pink-text); line-height: 1.75;
+    margin-bottom: 1rem;
+    opacity: 0; transform: translateY(5px);
+    transition: opacity 0.35s, transform 0.35s;
+  }
+  .explain-box.visible { opacity: 1; transform: translateY(0); }
+  .explain-label { font-size: 11px; font-weight: 700; color: var(--pink); letter-spacing: 0.05em; margin-bottom: 4px; }
+
+  /* 다음 버튼 */
+  .next-btn {
+    background: var(--pink); color: #fff; border: none;
+    border-radius: 9px; padding: 11px 26px;
+    font-size: 14px; font-weight: 700; cursor: pointer; font-family: inherit;
+    transition: opacity 0.15s, transform 0.1s; display: none;
+  }
+  .next-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+  .next-btn:active { transform: scale(0.98); }
+
+  /* 결과 */
+  .result-card { text-align: center; padding: 0.75rem 0.5rem; }
+  .result-emoji { font-size: 52px; margin-bottom: 0.75rem; }
+  .result-score-big { font-size: 56px; font-weight: 700; color: var(--dark-text); line-height: 1; }
+  .result-score-big span { font-size: 24px; font-weight: 400; color: #bbb; }
+  .result-pct { font-size: 13px; color: var(--pink-text); margin: 6px 0 1rem; font-weight: 700; }
+  .result-msg {
+    font-size: 14px; font-weight: 500; color: var(--pink-text); line-height: 1.75;
+    margin-bottom: 1.75rem;
+    background: var(--pink-lt); border-radius: 11px; padding: 13px 17px;
+    border: 1px solid var(--pink-md);
+  }
+  .score-list { text-align: left; margin-bottom: 1.75rem; display: flex; flex-direction: column; gap: 8px; }
+  .score-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .score-item-label { width: 115px; color: var(--gray-text); flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .score-track { flex: 1; height: 7px; background: var(--pink-md); border-radius: 99px; overflow: hidden; }
+  .score-fill { height: 7px; border-radius: 99px; width: 0; transition: width 0.8s cubic-bezier(.4,0,.2,1); }
+  .score-badge { font-size: 11.5px; font-weight: 700; min-width: 44px; text-align: right; }
+  .retry-btn {
+    background: var(--pink); color: #fff; border: none;
+    border-radius: 9px; padding: 13px 34px;
+    font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  .retry-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+
+  /* 설치 배너 */
+  #install-banner {
+    display: none;
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--dark-text);
+    color: #fff;
+    border-radius: 12px;
+    padding: 12px 20px;
+    font-size: 13px;
+    display: none;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+    z-index: 999;
+    white-space: nowrap;
+  }
+  #install-banner.show { display: flex; }
+  #install-btn {
+    background: var(--pink); color: #fff; border: none;
+    border-radius: 7px; padding: 6px 14px;
+    font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit;
+  }
+  #install-close {
+    background: none; border: none; color: #aaa;
+    font-size: 18px; cursor: pointer; line-height: 1; padding: 0 2px;
+  }
+
+  @keyframes clap-pop {
+    0%   { transform: scale(1); }
+    30%  { transform: scale(1.22); }
+    65%  { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+  .clap-anim { animation: clap-pop 0.38s ease; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="header">
+    <div class="header-icon">🎤</div>
+    <div>
+      <div class="header-title">K팝 퀴즈</div>
+      <div class="header-sub">★ 15문제 · 4지선다 · 난이도 중하 · 힌트 제공</div>
+    </div>
+  </div>
+  <div id="offline-banner">📡 오프라인 상태입니다. 저장된 데이터로 플레이 중이에요.</div>
+  <div id="quiz-main"></div>
+</div>
+
+<!-- 홈 화면 추가 설치 배너 -->
+<div id="install-banner">
+  <span>📱 홈 화면에 추가할 수 있어요!</span>
+  <button id="install-btn">설치</button>
+  <button id="install-close">✕</button>
+</div>
+
+<script>
+/* ════════════════════════════════
+   퀴즈 데이터
+════════════════════════════════ */
+var questions = [
+  { q:"방탄소년단(BTS)의 공식 팬클럽 이름은?",
+    opts:["ARMY","BLINK","ONCE","STAY"], ans:0,
+    hint:"방탄복(Bulletproof)과 항상 함께하는 존재이며, 영어로 '군대'를 뜻하는 단어이기도 해요.",
+    exp:"BTS의 공식 팬덤 이름은 ARMY(아미)입니다. 'Adorable Representative M.C for Youth'의 약자로, 방탄복(Bulletproof)과 군대(Army)는 항상 함께한다는 의미도 담겨 있습니다." },
+  { q:"BLACKPINK가 데뷔한 연도는?",
+    opts:["2014년","2015년","2016년","2017년"], ans:2,
+    hint:"싱글 앨범 'SQUARE ONE'으로 데뷔했으며, 브라질 리우 올림픽이 열린 해입니다.",
+    exp:"BLACKPINK는 2016년 8월 8일 싱글 앨범 'SQUARE ONE'으로 데뷔했습니다. YG엔터테인먼트 소속으로 제니, 지수, 리사, 로제 4인조로 구성되어 있습니다." },
+  { q:"다음 중 SM엔터테인먼트 소속이 아닌 그룹은?",
+    opts:["EXO","NCT","SEVENTEEN","샤이니"], ans:2,
+    hint:"이 그룹은 'GOING SEVENTEEN'이라는 자체 예능으로 유명하며, 현재 하이브 산하 레이블 소속입니다.",
+    exp:"SEVENTEEN(세븐틴)은 플레디스 엔터테인먼트(현 하이브 레이블즈 산하) 소속입니다. EXO, NCT, 샤이니는 모두 SM엔터테인먼트 소속 그룹입니다." },
+  { q:"BTS의 노래 'Dynamite'(2020)가 발매된 언어는?",
+    opts:["한국어","영어","영어+한국어 혼합","일본어"], ans:1,
+    hint:"이 곡은 빌보드 핫100 한국 가수 최초 1위곡이며, 가사 전체가 단 하나의 언어로만 쓰여 있습니다.",
+    exp:"'Dynamite'(2020)는 BTS 최초의 전곡 영어 노래입니다. 빌보드 핫100 차트에서 1위를 차지하며 한국 가수 최초로 해당 차트 정상에 오른 역사적인 곡입니다." },
+  { q:"다음 중 TWICE의 멤버가 아닌 사람은?",
+    opts:["나연","사나","채영","슬기"], ans:3,
+    hint:"이 사람은 'Red Flavor', 'Psycho' 등으로 유명한 또 다른 SM 걸그룹의 멤버입니다.",
+    exp:"슬기는 SM엔터테인먼트 소속 걸그룹 레드벨벳(Red Velvet)의 멤버입니다. TWICE는 나연, 정연, 모모, 사나, 지효, 미나, 다현, 채영, 쯔위 9인으로 구성되어 있습니다." },
+  { q:"K팝 아이돌이 정식 데뷔 전 소속사에서 훈련받는 신분을 무엇이라고 하나요?",
+    opts:["오디션생","연습생","인턴","수습생"], ans:1,
+    hint:"노래·춤·어학을 훈련하며 데뷔를 준비하는 이 신분은, 짧게는 몇 개월 길게는 10년 이상 지속되기도 합니다.",
+    exp:"K팝 아이돌 지망생들은 소속사 오디션에 합격한 후 '연습생' 신분으로 노래, 춤, 어학 등을 훈련받습니다. 연습생 기간은 짧게는 수개월에서 길게는 10년 이상이 되기도 합니다." },
+  { q:"엑소(EXO)가 데뷔한 소속사는 어디인가요?",
+    opts:["JYP엔터테인먼트","YG엔터테인먼트","SM엔터테인먼트","하이브"], ans:2,
+    hint:"H.O.T., 동방신기, 소녀시대 등을 배출한 K팝 1세대 대형 기획사입니다.",
+    exp:"EXO는 2012년 SM엔터테인먼트에서 데뷔했습니다. 초기에는 한국 팀 EXO-K와 중국 팀 EXO-M으로 나뉘어 활동했으며, '으르렁', 'Call Me Baby' 등의 히트곡으로 유명합니다." },
+  { q:"BTS 멤버 중 '슈가(SUGA)'의 본명은?",
+    opts:["김남준","민윤기","정호석","전정국"], ans:1,
+    hint:"슈가는 대구 출신이며 솔로 활동 시 'Agust D'라는 이름을 사용합니다. 성씨는 '민'씨입니다.",
+    exp:"슈가(SUGA)의 본명은 민윤기입니다. 솔로 활동 시에는 'Agust D'라는 이름을 사용하며, 뛰어난 작사·작곡 능력으로도 널리 알려져 있습니다." },
+  { q:"다음 중 하이브(HYBE) 소속 아티스트가 아닌 그룹은?",
+    opts:["BTS","세븐틴","뉴진스","ITZY"], ans:3,
+    hint:"이 그룹은 '달라달라', 'WANNABE' 등으로 유명하며 JYP엔터테인먼트의 대표 걸그룹입니다.",
+    exp:"ITZY(있지)는 JYP엔터테인먼트 소속입니다. BTS, 세븐틴(플레디스), 뉴진스(어도어) 등은 모두 하이브 레이블즈 산하 그룹입니다." },
+  { q:"K팝 산업에서 'MD'란 무엇을 의미하나요?",
+    opts:["뮤직 다이렉터","머천다이즈(굿즈)","미디어 디자이너","멤버 디렉터"], ans:1,
+    hint:"콘서트장 앞에서 팬들이 줄 서서 구매하는 포토카드, 키링, 응원봉 등을 통틀어 부르는 말입니다.",
+    exp:"K팝에서 MD는 Merchandise(머천다이즈)의 약자로, 아티스트 관련 공식 굿즈(포토카드, 키링, 의류 등)를 의미합니다. 팬덤 문화에서 MD 구매는 중요한 응원 방식 중 하나입니다." },
+  { q:"걸그룹 aespa(에스파)가 소속된 엔터테인먼트 회사는?",
+    opts:["JYP","YG","SM","하이브"], ans:2,
+    hint:"이 회사의 대표 선배 걸그룹으로는 소녀시대, f(x), 레드벨벳이 있습니다.",
+    exp:"aespa(에스파)는 2020년 SM엔터테인먼트에서 데뷔한 4인조 걸그룹입니다. 카리나, 지젤, 윈터, 닝닝으로 구성되어 있으며 AI 아바타 세계관으로 큰 주목을 받았습니다." },
+  { q:"K팝 팬덤에서 '총공'이란 무엇을 의미하나요?",
+    opts:["공개 방송 관람 신청","팬들이 집중적으로 스트리밍·투표·구매를 하는 집단 응원","아이돌과의 단체 팬사인회","팬클럽 회장단 회의"], ans:1,
+    hint:"'총공략'의 줄임말로, 음원 차트나 투표에서 좋은 성적을 위해 팬들이 일제히 힘을 모으는 활동입니다.",
+    exp:"'총공(총공략)'은 K팝 팬덤에서 특정 시간대에 팬들이 집단적으로 음악 스트리밍, 음원 차트 투표, 앨범 구매 등을 집중적으로 진행하는 자발적 응원 활동입니다." },
+  { q:"다음 중 K팝 3대 기획사에 해당하지 않는 곳은?",
+    opts:["SM엔터테인먼트","JYP엔터테인먼트","YG엔터테인먼트","큐브엔터테인먼트"], ans:3,
+    hint:"3대 기획사는 각각 이수만, 박진영, 양현석이 설립한 회사입니다. 나머지 하나는 규모가 더 작은 중형 기획사입니다.",
+    exp:"전통적인 K팝 3대 기획사는 SM(이수만 설립), JYP(박진영 설립), YG(양현석 설립)입니다. 최근에는 하이브(HYBE)가 급성장하며 4대 기획사로 불리기도 합니다." },
+  { q:"K팝 팬들이 콘서트나 방송국 앞에서 다른 팬들에게 음식·음료를 무료로 나눠주는 응원 문화는?",
+    opts:["팬사인회","쌀화환","서포트(서포터즈)","조공"], ans:2,
+    hint:"'지지하다'는 뜻의 영어 단어에서 유래했으며, 행사장 밖에서 음식·음료를 무료로 제공하는 방식입니다.",
+    exp:"팬들이 콘서트나 팬미팅 현장에서 음식·음료 등을 다른 팬들에게 무료로 제공하는 활동을 '서포트' 또는 '서포터즈'라고 합니다. 쌀화환은 축하 화환 대신 쌀을 기부하는 별도의 문화입니다." },
+  { q:"다음 중 '역주행'의 의미로 가장 옳은 것은?",
+    opts:["가수가 갑자기 은퇴를 선언하는 것","오래된 노래가 다시 인기를 얻어 차트 순위가 올라가는 현상","해외 팬이 국내 차트에 영향을 주는 것","신곡이 발매 직후 1위를 차지하는 것"], ans:1,
+    hint:"브레이브걸스의 '롤린'이 군부대 영상으로 화제가 되며 뒤늦게 차트 1위에 오른 사례가 대표적입니다.",
+    exp:"'역주행'은 발매된 지 한참 지난 노래가 특정 계기(드라마 삽입곡, SNS 밈, 예능 출연 등)로 다시 주목받아 음원 차트 순위가 상승하는 현상입니다. 브레이브걸스의 '롤린'이 대표적입니다." }
+];
+
+/* ════════════════════════════════
+   상태
+════════════════════════════════ */
+var current = 0, score = 0, answered = [], wrongOnce = false;
+
+/* ════════════════════════════════
+   실로폰 딩동댕 (Web Audio API)
+════════════════════════════════ */
+function playXylophone() {
+  try {
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    var ctx = new AudioCtx();
+    function xylNote(freq, startTime, vol) {
+      var osc1 = ctx.createOscillator();
+      var osc2 = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc1.type = 'sine'; osc1.frequency.value = freq;
+      osc2.type = 'sine'; osc2.frequency.value = freq * 2.756;
+      var g2 = ctx.createGain(); g2.gain.value = 0.25;
+      gain.gain.setValueAtTime(vol, startTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, startTime + 1.1);
+      osc1.connect(gain); osc2.connect(g2); g2.connect(gain);
+      gain.connect(ctx.destination);
+      osc1.start(startTime); osc1.stop(startTime + 1.2);
+      osc2.start(startTime); osc2.stop(startTime + 1.2);
+    }
+    var t = ctx.currentTime;
+    xylNote(523.25, t,        0.55); /* C5 딩 */
+    xylNote(659.25, t + 0.18, 0.50); /* E5 동 */
+    xylNote(783.99, t + 0.36, 0.48); /* G5 댕 */
+  } catch(e) {}
+}
+
+/* ════════════════════════════════
+   렌더
+════════════════════════════════ */
+function render() {
+  wrongOnce = false;
+  var el = document.getElementById('quiz-main');
+  if (current >= questions.length) { renderResult(el); return; }
+  var q = questions[current];
+  var prog = (current / questions.length) * 100;
+  var nums = ['①','②','③','④'];
+
+  el.innerHTML =
+    '<div class="progress-wrap">' +
+      '<div class="progress-meta"><span>문제 '+(current+1)+' / '+questions.length+'</span>' +
+      '<span>점수 <strong>'+score+'</strong>점</span></div>' +
+      '<div class="progress-bar-bg"><div class="progress-bar-fill" id="prog" style="width:'+prog+'%"></div></div>' +
+    '</div>' +
+    '<p class="q-text">'+q.q+'</p>' +
+    '<div class="options" id="opts">'+
+      nums.map(function(n,i){
+        return '<button class="opt-btn" onclick="pick('+i+')" id="opt-'+i+'"><span class="opt-num">'+n+'</span>'+q.opts[i]+'</button>';
+      }).join('')+
+    '</div>'+
+    '<div class="hint-box" id="hint-box"><div class="hint-label">💡 힌트</div>'+q.hint+'</div>'+
+    '<div class="explain-box" id="exp"><div class="explain-label">📖 해설</div>'+q.exp+'</div>'+
+    '<button class="next-btn" id="next-btn" onclick="nextQ()">'+(current===questions.length-1?'결과 보기 →':'다음 문제 →')+'</button>';
+
+  setTimeout(function(){ document.getElementById('prog').style.width = prog+'%'; }, 50);
+}
+
+/* ════════════════════════════════
+   선택 처리
+════════════════════════════════ */
+function pick(idx) {
+  var q = questions[current];
+  var isCorrect = (idx === q.ans);
+
+  if (isCorrect) {
+    var btns = document.querySelectorAll('.opt-btn');
+    btns.forEach(function(b){ b.disabled = true; });
+    btns.forEach(function(b,i){
+      if (i === q.ans) b.classList.add('correct');
+      else b.classList.add('dimmed');
+    });
+    answered.push(wrongOnce ? 'retry' : true);
+    if (!wrongOnce) score++;
+    playXylophone();
+    var sc = document.querySelector('.progress-meta strong');
+    if (sc) { sc.classList.remove('clap-anim'); void sc.offsetWidth; sc.classList.add('clap-anim'); }
+    document.getElementById('exp').classList.add('visible');
+    document.getElementById('next-btn').style.display = 'inline-block';
+    setTimeout(function(){
+      document.getElementById('prog').style.width = (((current+1)/questions.length)*100)+'%';
+    }, 100);
+
+  } else {
+    var wrongBtn = document.getElementById('opt-'+idx);
+    wrongBtn.classList.add('wrong');
+    wrongBtn.disabled = true;
+
+    if (!wrongOnce) {
+      wrongOnce = true;
+      document.getElementById('hint-box').classList.add('visible');
+    } else {
+      var allBtns = document.querySelectorAll('.opt-btn');
+      allBtns.forEach(function(b){ b.disabled = true; });
+      allBtns.forEach(function(b,i){
+        if (i === q.ans) b.classList.add('correct');
+        else if (!b.classList.contains('wrong')) b.classList.add('dimmed');
+      });
+      answered.push(false);
+      document.getElementById('exp').classList.add('visible');
+      document.getElementById('next-btn').style.display = 'inline-block';
+      setTimeout(function(){
+        document.getElementById('prog').style.width = (((current+1)/questions.length)*100)+'%';
+      }, 100);
+    }
+  }
+}
+
+function nextQ() { current++; render(); }
+
+/* ════════════════════════════════
+   결과
+════════════════════════════════ */
+function renderResult(el) {
+  var realScore = answered.filter(function(a){ return a === true; }).length;
+  var pct = Math.round((realScore / questions.length) * 100);
+  var msgs = [
+    { min:14, emoji:'🏆', msg:'완벽한 K팝 마스터! 대부분 첫 시도에 정답을 맞혔어요. 진정한 K팝 전문가입니다!' },
+    { min:11, emoji:'🎉', msg:'훌륭해요! K팝에 대한 깊은 이해를 갖고 있네요. 조금만 더 공부하면 완벽!' },
+    { min:8,  emoji:'👍', msg:'꽤 잘 알고 있어요! 틀린 문제를 다시 살펴보면 더욱 좋을 것 같아요.' },
+    { min:5,  emoji:'🎵', msg:'K팝에 관심은 있지만 조금 더 깊이 파고들 필요가 있어요. 다시 도전해보세요!' },
+    { min:0,  emoji:'📚', msg:'이제 K팝 세계에 입문해볼 시간이에요! 해설을 참고해 다시 도전해보세요.' }
+  ];
+  var m = msgs.find(function(x){ return realScore >= x.min; });
+  var labels = ['BTS 팬클럽명','BLACKPINK 데뷔','SM 소속 그룹','Dynamite 언어',
+    'TWICE 멤버','연습생 개념','EXO 소속사','슈가 본명',
+    '하이브 소속','MD 뜻','aespa 소속사','총공 뜻','3대 기획사','서포트 문화','역주행 뜻'];
+
+  var bars = answered.map(function(a,i){
+    var ok=a===true, retry=a==='retry';
+    var clr = ok?'#6a9e7f':(retry?'#c0965a':'#c07878');
+    var txt = ok?'✓ 정답':(retry?'△ 재시도':'✗ 오답');
+    var tc  = ok?'#2e5c3a':(retry?'#7a5030':'#7a2e2e');
+    return '<div class="score-item">'+
+      '<span class="score-item-label" title="'+labels[i]+'">'+labels[i]+'</span>'+
+      '<div class="score-track"><div class="score-fill" data-w="100" style="background:'+clr+'"></div></div>'+
+      '<span class="score-badge" style="color:'+tc+'">'+txt+'</span></div>';
+  }).join('');
+
+  el.innerHTML =
+    '<div class="result-card">'+
+      '<div class="result-emoji">'+m.emoji+'</div>'+
+      '<div class="result-score-big">'+realScore+'<span> / '+questions.length+'</span></div>'+
+      '<div class="result-pct">첫 시도 정답률 '+pct+'%</div>'+
+      '<div class="result-msg">'+m.msg+'</div>'+
+      '<div class="score-list">'+bars+'</div>'+
+      '<button class="retry-btn" onclick="restart()">🔄 다시 풀기</button>'+
+    '</div>';
+
+  setTimeout(function(){
+    document.querySelectorAll('.score-fill').forEach(function(b){ b.style.width=b.dataset.w+'%'; });
+  }, 150);
+}
+
+function restart() { current=0; score=0; answered=[]; wrongOnce=false; render(); }
+
+/* ════════════════════════════════
+   PWA: Service Worker 등록
+════════════════════════════════ */
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('./service-worker.js')
+      .then(function(reg) {
+        console.log('[SW] 등록 성공:', reg.scope);
+      })
+      .catch(function(err) {
+        console.warn('[SW] 등록 실패:', err);
+      });
+  });
+}
+
+/* ════════════════════════════════
+   PWA: 홈 화면 추가 배너
+════════════════════════════════ */
+var deferredPrompt = null;
+var installBanner  = document.getElementById('install-banner');
+var installBtn     = document.getElementById('install-btn');
+var installClose   = document.getElementById('install-close');
+
+window.addEventListener('beforeinstallprompt', function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBanner.classList.add('show');
+});
+
+installBtn.addEventListener('click', function() {
+  installBanner.classList.remove('show');
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(function() { deferredPrompt = null; });
+  }
+});
+
+installClose.addEventListener('click', function() {
+  installBanner.classList.remove('show');
+});
+
+window.addEventListener('appinstalled', function() {
+  installBanner.classList.remove('show');
+  deferredPrompt = null;
+});
+
+/* ════════════════════════════════
+   오프라인 감지
+════════════════════════════════ */
+function updateOnlineStatus() {
+  var banner = document.getElementById('offline-banner');
+  if (!navigator.onLine) {
+    banner.classList.add('show');
+  } else {
+    banner.classList.remove('show');
+  }
+}
+window.addEventListener('online',  updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+/* ════════════════════════════════
+   시작
+════════════════════════════════ */
+render();
+</script>
+</body>
+</html>
